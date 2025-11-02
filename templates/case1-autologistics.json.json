@@ -1,0 +1,61 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Caso AutoLogistics - Pipeline de rastreamento de veículos",
+  "Resources": {
+    "VehicleDataStream": {
+      "Type": "AWS::Kinesis::Stream",
+      "Properties": {
+        "Name": "VehicleDataStream",
+        "ShardCount": 1
+      }
+    },
+    "ProcessVehicleLambda": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": "ProcessVehicleLambda",
+        "Handler": "index.handler",
+        "Runtime": "python3.9",
+        "Role": "ARN_DA_ROLE_DO_LAMBDA",
+        "Code": {
+          "ZipFile": "def handler(event, context):\n    print('Processando evento do veículo:', event)"
+        },
+        "Events": {
+          "KinesisTrigger": {
+            "Type": "Kinesis",
+            "Properties": {
+              "Stream": { "Ref": "VehicleDataStream" },
+              "StartingPosition": "TRIM_HORIZON"
+            }
+          }
+        }
+      }
+    },
+    "VehicleDynamoDBTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "TableName": "VehicleTracking",
+        "AttributeDefinitions": [
+          { "AttributeName": "vehicleId", "AttributeType": "S" }
+        ],
+        "KeySchema": [
+          { "AttributeName": "vehicleId", "KeyType": "HASH" }
+        ],
+        "BillingMode": "PAY_PER_REQUEST"
+      }
+    }
+  },
+  "Outputs": {
+    "StreamName": {
+      "Value": { "Ref": "VehicleDataStream" },
+      "Description": "Nome do Kinesis Stream"
+    },
+    "LambdaFunctionName": {
+      "Value": { "Ref": "ProcessVehicleLambda" },
+      "Description": "Função Lambda para processar dados"
+    },
+    "DynamoDBTableName": {
+      "Value": { "Ref": "VehicleDynamoDBTable" },
+      "Description": "Tabela DynamoDB para rastreamento"
+    }
+  }
+}

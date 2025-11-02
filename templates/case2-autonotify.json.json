@@ -1,0 +1,61 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Caso AutoNotify - Sistema de notificações automatizadas",
+  "Resources": {
+    "NotificationBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": "autonotify-bucket"
+      }
+    },
+    "SendNotificationLambda": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": "SendNotificationLambda",
+        "Handler": "index.handler",
+        "Runtime": "python3.9",
+        "Role": "ARN_DA_ROLE_DO_LAMBDA",
+        "Code": {
+          "ZipFile": "def handler(event, context):\n    print('Enviando notificação:', event)"
+        }
+      }
+    },
+    "NotificationTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "TopicName": "AutoNotifyTopic"
+      }
+    },
+    "TopicSubscriptionEmail": {
+      "Type": "AWS::SNS::Subscription",
+      "Properties": {
+        "TopicArn": { "Ref": "NotificationTopic" },
+        "Protocol": "email",
+        "Endpoint": "usuario@exemplo.com"
+      }
+    },
+    "S3LambdaPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "FunctionName": { "Ref": "SendNotificationLambda" },
+        "Action": "lambda:InvokeFunction",
+        "Principal": "s3.amazonaws.com",
+        "SourceArn": { "Fn::GetAtt": ["NotificationBucket", "Arn"] }
+      }
+    }
+  },
+  "Outputs": {
+    "BucketName": {
+      "Value": { "Ref": "NotificationBucket" },
+      "Description": "Nome do bucket S3 para notificações"
+    },
+    "LambdaFunctionName": {
+      "Value": { "Ref": "SendNotificationLambda" },
+      "Description": "Função Lambda que envia notificações"
+    },
+    "SNSTopicArn": {
+      "Value": { "Ref": "NotificationTopic" },
+      "Description": "ARN do tópico SNS para notificações"
+    }
+  }
+}
